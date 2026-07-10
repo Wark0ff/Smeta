@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Смета на отделку и строительство — калькулятор РФ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: #f4f5f7; color: #1c1e21; font-size: 14px; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; border-left: 4px solid #2d6cdf; padding-left: 8px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  .sub { color: #666; font-size: 12px; margin-bottom: 14px; }
+  .panel { background: #fff; border: 1px solid #e2e4e8; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; color: #555; margin-bottom: 3px; }
+  input, select { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; background:#fff; }
+  input[type=number] { text-align: right; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #e2e4e8; padding: 5px 7px; text-align: right; }
+  th { background: #eef2f9; font-weight: 600; font-size: 12px; text-align: center; }
+  td.l, th.l { text-align: left; }
+  td.c, th.c { text-align: center; }
+  tbody tr:nth-child(even) { background: #fafbfc; }
+  .cat-row td { background: #dfe7f5; font-weight: 700; text-align: left; color:#1a3b7a; }
+  .cat-row td .csum { float:right; font-weight:600; color:#0d2b5e; }
+  button { cursor: pointer; border: none; border-radius: 5px; padding: 7px 12px; font-size: 13px; background: #2d6cdf; color: #fff; }
+  button.sec { background: #e7eaf0; color: #1c1e21; }
+  button.del { background: #f3d4d4; color: #8a1f1f; padding: 3px 8px; font-size: 12px; }
+  button:hover { opacity: .9; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items:center; }
+  .qty { width: 80px; }
+  .price { width: 92px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .tot-table td { border: none; padding: 4px 0; }
+  .tot-table { max-width: 480px; margin-left: auto; }
+  .tot-table .lbl { text-align: left; color: #444; }
+  .grand { font-size: 20px; font-weight: 700; color: #16663a; border-top: 2px solid #16663a !important; padding-top: 8px !important; }
+  .small { font-size: 11px; color: #888; }
+  select.workpick { min-width: 300px; }
+  select.roompick { min-width: 150px; }
+  .badge { font-size:11px; background:#eef2f9; border:1px solid #d3ddf0; border-radius:4px; padding:1px 6px; color:#2d6cdf; cursor:help;}
+  .roomsel { padding:3px 4px; font-size:12px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width: 900px){ .two-col{ grid-template-columns:1fr; } }
+  .tabs { display:flex; gap:4px; margin-bottom:0; }
+  .tab { background:#e7eaf0; padding:7px 14px; border-radius:8px 8px 0 0; cursor:pointer; font-size:13px; }
+  .tab.active { background:#fff; font-weight:600; border:1px solid #e2e4e8; border-bottom:none; }
+  @media print {
+    body { background:#fff; font-size: 10.5px; }
+    .no-print { display: none !important; }
+    .panel { border: none; padding: 0; margin-bottom:18px; page-break-inside: avoid; }
+    th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cat-row td { background:#e5e5e5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .two-col { display:block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Смета на отделку и строительство</h1>
+  <div class="sub">Базовые цены — Москва/МО, средний сегмент, 2024–2025. Всё редактируется. Регион и сложность масштабируют работы. Материалы считаются по нормам расхода, спецификация формируется автоматически.</div>
+
+  <!-- ПАРАМЕТРЫ -->
+  <div class="panel no-print">
+    <h2>1. Параметры объекта и наценки</h2>
+    <div class="grid">
+      <div><label>Заказчик / объект</label><input id="p_obj" placeholder="Иванов И.И., 2-к квартира"></div>
+      <div><label>Адрес</label><input id="p_addr" placeholder="г. …"></div>
+      <div><label>Дата</label><input id="p_date" type="date"></div>
+      <div><label>Регион (коэф. к работам)</label>
+        <select id="p_region">
+          <option value="1.15">Москва (×1.15)</option>
+          <option value="1.0" selected>Московская обл. / СПб (×1.0)</option>
+          <option value="0.9">Города-миллионники (×0.9)</option>
+          <option value="0.8">Областные центры (×0.8)</option>
+          <option value="0.7">Малые города / регионы (×0.7)</option>
+        </select>
+      </div>
+      <div><label>Сложность работ</label>
+        <select id="p_compl">
+          <option value="0.95">Простой ремонт (×0.95)</option>
+          <option value="1.0" selected>Стандарт / комфорт (×1.0)</option>
+          <option value="1.2">Премиум / сложная геометрия (×1.2)</option>
+          <option value="1.4">Дизайнерский / эксклюзив (×1.4)</option>
+        </select>
+      </div>
+      <div><label>Условия (этаж/зима/удалённость)</label>
+        <select id="p_cond">
+          <option value="1.0" selected>Обычные (×1.0)</option>
+          <option value="1.07">Без лифта / высокий этаж (×1.07)</option>
+          <option value="1.1">Зимнее удорожание (×1.1)</option>
+          <option value="1.15">Удалённый объект (×1.15)</option>
+        </select>
+      </div>
+      <div><label>Запас материалов, %</label><input type="number" id="p_waste" value="10" step="1"></div>
+      <div><label>Накладные (на работы), %</label><input type="number" id="p_overhead" value="10" step="1"></div>
+      <div><label>Непредвиденные (на всё), %</label><input type="number" id="p_unforeseen" value="5" step="1"></div>
+      <div><label>Прибыль, %</label><input type="number" id="p_profit" value="15" step="1"></div>
+      <div><label>Скидка, %</label><input type="number" id="p_discount" value="0" step="1"></div>
+      <div><label>НДС, %</label><input type="number" id="p_vat" value="0" step="1"></div>
+    </div>
+  </div>
+
+  <!-- ПОМЕЩЕНИЯ -->
+  <div class="panel no-print">
+    <h2>2. Помещения (авто-расчёт площадей)</h2>
+    <div class="toolbar"><button class="sec" onclick="addRoom()">+ Добавить помещение</button>
+      <span class="small">Д×Ш×В → площади пола, потолка, стен считаются сами. Проёмы (двери/окна) вычитаются из стен.</span></div>
+    <table id="roomsTable">
+      <thead><tr>
+        <th class="l">Помещение</th><th>Длина, м</th><th>Ширина, м</th><th>Высота, м</th>
+        <th>Проёмы, м²</th><th>Периметр, м</th><th>Пол, м²</th><th>Потолок, м²</th><th>Стены, м²</th><th class="no-print"></th>
+      </tr></thead>
+      <tbody id="roomsBody"></tbody>
+      <tfoot><tr>
+        <th class="l">ИТОГО</th><th></th><th></th><th></th><th></th><th id="sumPer">0</th>
+        <th id="sumFloor">0</th><th id="sumCeil">0</th><th id="sumWall">0</th><th class="no-print"></th>
+      </tr></tfoot>
+    </table>
+  </div>
+
+  <!-- СМЕТА -->
+  <div class="panel">
+    <h2>3. Смета работ и материалов</h2>
+    <div class="toolbar no-print">
+      <select id="catalogPick" class="workpick"></select>
+      <select id="roomPick" class="roompick"></select>
+      <button onclick="addFromCatalog()">+ Добавить позицию</button>
+      <button class="sec" onclick="addPreset()">Собрать типовую отделку «под ключ»</button>
+      <span class="small">Выбери работу и помещение — объём подставится из площади. «Мат.» = наведи, чтобы увидеть нормы расхода.</span>
+    </div>
+    <table id="estTable">
+      <thead><tr>
+        <th style="width:26px">№</th>
+        <th class="l">Наименование работ</th>
+        <th style="width:130px">Помещение</th>
+        <th>Ед.</th>
+        <th style="width:82px">Кол-во</th>
+        <th style="width:96px">Цена работ</th>
+        <th style="width:96px">Работы, ₽</th>
+        <th style="width:96px">Материалы, ₽</th>
+        <th style="width:100px">Итого, ₽</th>
+        <th class="no-print"></th>
+      </tr></thead>
+      <tbody id="estBody"></tbody>
+    </table>
+  </div>
+
+  <!-- СВОДЫ -->
+  <div class="two-col">
+    <div class="panel">
+      <h2>4. Свод по разделам</h2>
+      <table><thead><tr><th class="l">Раздел</th><th>Работы, ₽</th><th>Материалы, ₽</th><th>Итого, ₽</th></tr></thead>
+        <tbody id="sectionBody"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>5. Свод по помещениям</h2>
+      <table><thead><tr><th class="l">Помещение</th><th>Работы, ₽</th><th>Материалы, ₽</th><th>Итого, ₽</th></tr></thead>
+        <tbody id="roomSumBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- СПЕЦИФИКАЦИЯ МАТЕРИАЛОВ -->
+  <div class="panel">
+    <h2>6. Спецификация материалов (закупочный лист)</h2>
+    <div class="small no-print" style="margin-bottom:8px">Количество — с учётом запаса и округлено до целой упаковки (мешки, листы, рулоны, комплекты). Расходники (кг, л, м) — с округлением до 0,1.</div>
+    <table><thead><tr><th style="width:26px">№</th><th class="l">Материал</th><th>Ед.</th><th style="width:100px">Кол-во</th><th style="width:96px">Цена, ₽</th><th style="width:110px">Сумма, ₽</th></tr></thead>
+      <tbody id="specBody"></tbody>
+      <tfoot><tr><th colspan="5" class="l">ИТОГО материалы</th><th id="specTotal" class="num">0</th></tr></tfoot>
+    </table>
+  </div>
+
+  <!-- ИТОГИ -->
+  <div class="panel">
+    <h2>7. Итоговая стоимость</h2>
+    <table class="tot-table num">
+      <tr><td class="lbl">Работы</td><td id="t_work">0 ₽</td></tr>
+      <tr><td class="lbl">Материалы (с запасом)</td><td id="t_mat">0 ₽</td></tr>
+      <tr><td class="lbl">Накладные расходы</td><td id="t_overhead">0 ₽</td></tr>
+      <tr><td class="lbl">Непредвиденные</td><td id="t_unforeseen">0 ₽</td></tr>
+      <tr><td class="lbl">Прибыль</td><td id="t_profit">0 ₽</td></tr>
+      <tr><td class="lbl">Скидка</td><td id="t_discount">0 ₽</td></tr>
+      <tr><td class="lbl">НДС</td><td id="t_vat">0 ₽</td></tr>
+      <tr><td class="lbl grand">ИТОГО по смете</td><td class="grand" id="t_grand">0 ₽</td></tr>
+    </table>
+    <div class="small" style="text-align:right; margin-top:6px" id="t_perm2"></div>
+  </div>
+
+  <div class="toolbar no-print">
+    <button onclick="window.print()">🖨 Печать / PDF</button>
+    <button class="sec" onclick="saveLocal()">💾 Сохранить</button>
+    <button class="sec" onclick="loadLocal()">📂 Загрузить</button>
+    <button class="sec" onclick="exportCSV()">⬇ Экспорт CSV (смета)</button>
+    <button class="sec" onclick="exportSpecCSV()">⬇ Экспорт CSV (материалы)</button>
+    <button class="del" onclick="if(confirm('Очистить всю смету?')){estRows=[];rooms=[];addRoom();render();}">Очистить</button>
+  </div>
+  <div class="small no-print">Данные хранятся только в вашем браузере (localStorage) и никуда не отправляются.</div>
+</div>
+
+<script>
+/* =========================================================================
+   КАТАЛОГ. price — цена работы за ед.; base — площадь помещения для авто-объёма
+   (wall|floor|ceil|per=периметр|null); mats[] — {name, unit, norm(на 1 ед. работы), price}
+   ========================================================================= */
+const CATALOG = [
+ {cat:"Подготовительные работы", items:[
+   {id:"prep_cover", name:"Укрытие поверхностей, защита плёнкой", unit:"м²", price:60, base:"floor",
+     mats:[{name:"Плёнка защитная / картон (м²)", unit:"м²", norm:1, price:25}]},
+   {id:"prep_mark",  name:"Разметка помещений, вынос осей",       unit:"м²", price:70, base:"floor", mats:[]},
+   {id:"prep_move",  name:"Вынос мебели / расчистка",             unit:"м²", price:90, base:"floor", mats:[]},
+ ]},
+ {cat:"Демонтажные работы", items:[
+   {id:"dem_wall",   name:"Демонтаж перегородки (кирпич/пеноблок)",unit:"м²", price:520, base:null, mats:[]},
+   {id:"dem_gkl",    name:"Демонтаж перегородки из ГКЛ",           unit:"м²", price:250, base:null, mats:[]},
+   {id:"dem_tile",   name:"Демонтаж плитки со стен/пола",          unit:"м²", price:300, base:null, mats:[]},
+   {id:"dem_screed", name:"Демонтаж старой стяжки",                unit:"м²", price:360, base:null, mats:[]},
+   {id:"dem_paper",  name:"Снятие обоев / старой краски",          unit:"м²", price:120, base:"wall", mats:[]},
+   {id:"dem_floor",  name:"Демонтаж напольного покрытия",          unit:"м²", price:150, base:"floor", mats:[]},
+   {id:"dem_door",   name:"Демонтаж двери с коробкой",             unit:"шт", price:600, base:null, mats:[]},
+   {id:"dem_san",    name:"Демонтаж сантехприбора",                unit:"шт", price:800, base:null, mats:[]},
+   {id:"dem_trash",  name:"Вынос и вывоз строймусора",             unit:"м³", price:1800,base:null, mats:[]},
+ ]},
+ {cat:"Возведение перегородок", items:[
+   {id:"bld_brick",  name:"Кладка перегородки в 1/2 кирпича",      unit:"м²", price:1100, base:null,
+     mats:[{name:"Кирпич рядовой (шт)", unit:"шт", norm:52, price:18},
+           {name:"Кладочный раствор (кг)", unit:"кг", norm:25, price:8}]},
+   {id:"bld_pgp",    name:"Перегородка из пазогребневых плит",     unit:"м²", price:850, base:null,
+     mats:[{name:"Плита ПГП 80 мм (шт)", unit:"шт", norm:1.1, price:420},
+           {name:"Монтажный клей (кг)", unit:"кг", norm:3, price:20}]},
+   {id:"bld_gklw",   name:"Перегородка из ГКЛ на каркасе (2 слоя)",unit:"м²", price:1150, base:null,
+     mats:[{name:"ГКЛ 12,5 мм (лист 3 м²)", unit:"лист", norm:1.4, price:520},
+           {name:"Профиль ПС/ПН + крепёж (компл./м²)", unit:"компл", norm:1, price:340},
+           {name:"Минвата 50 мм (м²)", unit:"м²", norm:1, price:180}]},
+ ]},
+ {cat:"Черновые работы — стены", items:[
+   {id:"w_plaster", name:"Штукатурка стен по маякам (до 3 см)",    unit:"м²", price:620, base:"wall",
+     mats:[{name:"Штукатурка гипсовая (мешок 30 кг)", unit:"меш", norm:0.55, price:410},
+           {name:"Профиль маячковый (шт)", unit:"шт", norm:0.35, price:70}]},
+   {id:"w_putty",   name:"Шпаклёвка стен под покраску (2 слоя)",   unit:"м²", price:450, base:"wall",
+     mats:[{name:"Шпаклёвка финишная (мешок 20 кг)", unit:"меш", norm:0.12, price:520},
+           {name:"Грунтовка глуб. проникновения (л)", unit:"л", norm:0.2, price:80},
+           {name:"Сетка/лента армирующая (м)", unit:"м", norm:0.3, price:12}]},
+   {id:"w_prime",   name:"Грунтовка стен",                         unit:"м²", price:70,  base:"wall",
+     mats:[{name:"Грунтовка глуб. проникновения (л)", unit:"л", norm:0.15, price:80}]},
+   {id:"w_gkl",     name:"Обшивка стен ГКЛ по каркасу",            unit:"м²", price:750, base:"wall",
+     mats:[{name:"ГКЛ 12,5 мм (лист 3 м²)", unit:"лист", norm:0.36, price:520},
+           {name:"Профиль + крепёж (компл./м²)", unit:"компл", norm:1, price:280}]},
+   {id:"w_corner",  name:"Установка защитных уголков",             unit:"м.п.", price:180, base:null,
+     mats:[{name:"Уголок перфорированный (м)", unit:"м", norm:1, price:45}]},
+ ]},
+ {cat:"Черновые работы — пол", items:[
+   {id:"f_screed",  name:"Стяжка пола полусухая (до 6 см)",        unit:"м²", price:750, base:"floor",
+     mats:[{name:"ЦПС / смесь для стяжки (кг)", unit:"кг", norm:22, price:9},
+           {name:"Демпферная лента (м)", unit:"м", norm:0.4, price:25}]},
+   {id:"f_self",    name:"Наливной пол (выравнивание до 5 мм)",    unit:"м²", price:420, base:"floor",
+     mats:[{name:"Наливной пол (мешок 20 кг)", unit:"меш", norm:0.35, price:560}]},
+   {id:"f_sound",   name:"Звукоизоляция пола",                     unit:"м²", price:300, base:"floor",
+     mats:[{name:"Звукоизоляц. материал (м²)", unit:"м²", norm:1, price:280}]},
+   {id:"f_waterp",  name:"Гидроизоляция пола (санузел)",           unit:"м²", price:400, base:"floor",
+     mats:[{name:"Гидроизоляция обмазочная (кг)", unit:"кг", norm:1.5, price:210},
+           {name:"Гидроизоляц. лента (м)", unit:"м", norm:0.5, price:60}]},
+   {id:"f_warm",    name:"Монтаж тёплого пола (эл., мат)",         unit:"м²", price:700, base:"floor",
+     mats:[{name:"Нагревательный мат (м²)", unit:"м²", norm:1, price:1200},
+           {name:"Терморегулятор + датчик (компл.)", unit:"компл", norm:0.06, price:2500}]},
+ ]},
+ {cat:"Черновые работы — потолок", items:[
+   {id:"c_plaster", name:"Выравнивание / шпаклёвка потолка",       unit:"м²", price:520, base:"ceil",
+     mats:[{name:"Шпаклёвка (мешок 20 кг)", unit:"меш", norm:0.12, price:520},
+           {name:"Грунтовка (л)", unit:"л", norm:0.2, price:80}]},
+   {id:"c_gkl1",    name:"Потолок ГКЛ 1 уровень по каркасу",       unit:"м²", price:1150,base:"ceil",
+     mats:[{name:"ГКЛ + профиль + крепёж (компл./м²)", unit:"компл", norm:1, price:520}]},
+   {id:"c_gkl2",    name:"Потолок ГКЛ 2 уровня / короб",           unit:"м²", price:1900,base:"ceil",
+     mats:[{name:"ГКЛ + профиль + крепёж (компл./м²)", unit:"компл", norm:1.3, price:520}]},
+ ]},
+ {cat:"Изоляция и защита", items:[
+   {id:"iz_wall",   name:"Утепление / шумоизоляция стен (каркас)", unit:"м²", price:450, base:"wall",
+     mats:[{name:"Минвата / шумоизоляция (м²)", unit:"м²", norm:1, price:220}]},
+   {id:"iz_wp_wall",name:"Гидроизоляция стен санузла",             unit:"м²", price:350, base:"wall",
+     mats:[{name:"Гидроизоляция обмазочная (кг)", unit:"кг", norm:1.2, price:210}]},
+ ]},
+ {cat:"Электромонтаж", items:[
+   {id:"e_point",   name:"Электроточка (розетка/выключатель/вывод)",unit:"точка", price:550, base:null,
+     mats:[{name:"Подрозетник + клеммы + мелочь (точка)", unit:"компл", norm:1, price:150}]},
+   {id:"e_shtrob",  name:"Штробление под проводку",                unit:"м.п.", price:280, base:null, mats:[]},
+   {id:"e_cable",   name:"Прокладка кабеля",                       unit:"м.п.", price:110, base:null,
+     mats:[{name:"Кабель ВВГнг 3×2,5 (м)", unit:"м", norm:1, price:95}]},
+   {id:"e_light",   name:"Установка светильника / люстры",         unit:"шт", price:900, base:null, mats:[]},
+   {id:"e_spot",    name:"Установка точечного светильника",        unit:"шт", price:450, base:null, mats:[]},
+   {id:"e_dev",     name:"Установка розетки/выключателя (механизм)",unit:"шт", price:300, base:null,
+     mats:[{name:"Механизм + рамка (шт)", unit:"шт", norm:1, price:450}]},
+   {id:"e_weak",    name:"Слаботочка (ТВ/интернет/точка)",         unit:"точка", price:600, base:null,
+     mats:[{name:"Кабель UTP/коакс + разъём (точка)", unit:"компл", norm:1, price:250}]},
+   {id:"e_shield",  name:"Сборка и монтаж эл. щита",               unit:"шт", price:6500, base:null,
+     mats:[{name:"Щит + автоматы + УЗО (компл.)", unit:"компл", norm:1, price:9000}]},
+ ]},
+ {cat:"Сантехника и отопление", items:[
+   {id:"s_point",   name:"Точка водоснабжения/канализации",        unit:"точка", price:2200, base:null,
+     mats:[{name:"Труба PPR/PEX, фитинги, крепёж (точка)", unit:"компл", norm:1, price:900}]},
+   {id:"s_coll",    name:"Монтаж коллектора / гребёнки",           unit:"шт", price:3500, base:null,
+     mats:[{name:"Коллектор в сборе (компл.)", unit:"компл", norm:1, price:4500}]},
+   {id:"s_wc",      name:"Установка унитаза",                      unit:"шт", price:2200, base:null, mats:[]},
+   {id:"s_inst",    name:"Монтаж инсталляции + подвесной унитаз",  unit:"шт", price:4500, base:null, mats:[]},
+   {id:"s_bath",    name:"Установка ванны / душ. кабины",          unit:"шт", price:3500, base:null, mats:[]},
+   {id:"s_sink",    name:"Установка раковины / мойки со смесителем",unit:"шт", price:1800, base:null, mats:[]},
+   {id:"s_mixer",   name:"Установка смесителя",                    unit:"шт", price:1200, base:null, mats:[]},
+   {id:"s_towel",   name:"Установка полотенцесушителя",            unit:"шт", price:2500, base:null, mats:[]},
+   {id:"s_rad",     name:"Установка радиатора отопления",          unit:"шт", price:3500, base:null,
+     mats:[{name:"Краны, кронштейны, фитинги (компл.)", unit:"компл", norm:1, price:1500}]},
+ ]},
+ {cat:"Чистовая отделка — стены", items:[
+   {id:"fw_paint",  name:"Покраска стен (2 слоя)",                 unit:"м²", price:340, base:"wall",
+     mats:[{name:"Краска интерьерная (л)", unit:"л", norm:0.22, price:390}]},
+   {id:"fw_wall",   name:"Поклейка обоев",                        unit:"м²", price:420, base:"wall",
+     mats:[{name:"Обои (рулон ~5 м²)", unit:"рул", norm:0.22, price:1200},
+           {name:"Клей обойный (порция/м²)", unit:"порц", norm:1, price:18}]},
+   {id:"fw_liquid", name:"Декоративная штукатурка",               unit:"м²", price:900, base:"wall",
+     mats:[{name:"Декор. штукатурка (кг)", unit:"кг", norm:1.2, price:450}]},
+   {id:"fw_tile",   name:"Укладка плитки на стены",                unit:"м²", price:1500, base:"wall",
+     mats:[{name:"Плитка настенная (м²)", unit:"м²", norm:1, price:900},
+           {name:"Клей плиточный (кг)", unit:"кг", norm:5, price:22},
+           {name:"Затирка (кг)", unit:"кг", norm:0.4, price:180},
+           {name:"Крестики/СВП (компл./м²)", unit:"компл", norm:1, price:40}]},
+   {id:"fw_panel",  name:"Монтаж стеновых панелей / реек",         unit:"м²", price:800, base:"wall",
+     mats:[{name:"Панель/рейка декоративная (м²)", unit:"м²", norm:1, price:1400}]},
+ ]},
+ {cat:"Чистовая отделка — пол", items:[
+   {id:"ff_lam",    name:"Укладка ламината / SPC с подложкой",     unit:"м²", price:450, base:"floor",
+     mats:[{name:"Ламинат 33 класс (м²)", unit:"м²", norm:1, price:850},
+           {name:"Подложка (м²)", unit:"м²", norm:1, price:70}]},
+   {id:"ff_parq",   name:"Укладка инженерной доски / паркета",     unit:"м²", price:950, base:"floor",
+     mats:[{name:"Инженерная доска (м²)", unit:"м²", norm:1, price:2800},
+           {name:"Клей паркетный (кг)", unit:"кг", norm:1.2, price:350}]},
+   {id:"ff_tile",   name:"Укладка плитки/керамогранита на пол",    unit:"м²", price:1400, base:"floor",
+     mats:[{name:"Керамогранит (м²)", unit:"м²", norm:1, price:1100},
+           {name:"Клей плиточный (кг)", unit:"кг", norm:6, price:22},
+           {name:"Затирка (кг)", unit:"кг", norm:0.5, price:180}]},
+   {id:"ff_plinth", name:"Монтаж плинтуса напольного",             unit:"м.п.", price:200, base:"per",
+     mats:[{name:"Плинтус (м.п.)", unit:"м", norm:1, price:180}]},
+ ]},
+ {cat:"Чистовая отделка — потолок", items:[
+   {id:"fc_paint",  name:"Покраска потолка (2 слоя)",              unit:"м²", price:380, base:"ceil",
+     mats:[{name:"Краска для потолка (л)", unit:"л", norm:0.22, price:420}]},
+   {id:"fc_stretch",name:"Натяжной потолок матовый (монтаж)",      unit:"м²", price:750, base:"ceil",
+     mats:[{name:"Полотно ПВХ + багет + углы (м²)", unit:"м²", norm:1, price:450}]},
+   {id:"fc_cornice",name:"Монтаж потолочного плинтуса/карниза",    unit:"м.п.", price:220, base:"per",
+     mats:[{name:"Плинтус потолочный (м)", unit:"м", norm:1, price:120}]},
+ ]},
+ {cat:"Двери, окна, проёмы", items:[
+   {id:"d_door",    name:"Установка межкомнатной двери (комплект)",unit:"шт", price:3800, base:null,
+     mats:[{name:"Крепёж, пена, наличники (компл.)", unit:"компл", norm:1, price:600}]},
+   {id:"d_entrance",name:"Установка входной двери",                unit:"шт", price:5500, base:null, mats:[]},
+   {id:"d_slope",   name:"Отделка откосов (дверь/окно)",           unit:"м.п.", price:650, base:null,
+     mats:[{name:"Материал откоса + крепёж (м.п.)", unit:"м", norm:1, price:300}]},
+   {id:"d_sill",    name:"Установка подоконника",                  unit:"м.п.", price:800, base:null,
+     mats:[{name:"Подоконник + крепёж (м.п.)", unit:"м", norm:1, price:900}]},
+ ]},
+ {cat:"Завершение и уборка", items:[
+   {id:"z_clean",   name:"Уборка после ремонта (черновая+чистовая)",unit:"м²", price:150, base:"floor", mats:[]},
+   {id:"z_consum",  name:"Расходные материалы (крепёж, мешки, скотч)",unit:"компл", price:0, base:null,
+     mats:[{name:"Расходники общие (компл.)", unit:"компл", norm:1, price:3500}]},
+ ]},
+];
+
+const CAT_INDEX = {};
+CATALOG.forEach(g => g.items.forEach(it => CAT_INDEX[it.id] = {...it, cat:g.cat}));
+// порядок разделов для сводов
+const CAT_ORDER = CATALOG.map(g=>g.cat);
+
+/* ============================== СОСТОЯНИЕ ============================== */
+let rooms = [];   // {name,l,w,h,openings}
+let estRows = []; // {catalogId,cat,name,unit,qty,price,mats[],roomIdx}
+let uid = 1;
+
+/* ============================== ПОМЕЩЕНИЯ ============================== */
+function addRoom(r){
+  rooms.push(r || {name:"Помещение "+(rooms.length+1), l:4, w:3, h:2.7, openings:3});
+  render();
+}
+function roomAreas(r){
+  const floor=r.l*r.w, ceil=r.l*r.w, per=2*(r.l+r.w);
+  const wall=Math.max(0, per*r.h-(r.openings||0));
+  return {floor, ceil, wall, per};
+}
+function surfaceOf(roomIdx, base){
+  if(base===null) return 0;
+  const collect = (r)=>{ const a=roomAreas(r); return base==='wall'?a.wall:base==='floor'?a.floor:base==='ceil'?a.ceil:base==='per'?a.per:0; };
+  if(roomIdx===-1) return rooms.reduce((s,r)=>s+collect(r),0);      // все помещения
+  if(rooms[roomIdx]) return collect(rooms[roomIdx]);
+  return 0;
+}
+function renderRooms(){
+  const b=document.getElementById('roomsBody'); b.innerHTML='';
+  let sf=0,sc=0,sw=0,sp=0;
+  rooms.forEach((r,i)=>{
+    const a=roomAreas(r); sf+=a.floor; sc+=a.ceil; sw+=a.wall; sp+=a.per;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="l"><input value="${r.name}" oninput="rooms[${i}].name=this.value;refreshRoomPickers()"></td>
+      <td><input type="number" class="qty" value="${r.l}" step="0.1" oninput="rooms[${i}].l=+this.value||0;render()"></td>
+      <td><input type="number" class="qty" value="${r.w}" step="0.1" oninput="rooms[${i}].w=+this.value||0;render()"></td>
+      <td><input type="number" class="qty" value="${r.h}" step="0.1" oninput="rooms[${i}].h=+this.value||0;render()"></td>
+      <td><input type="number" class="qty" value="${r.openings}" step="0.5" oninput="rooms[${i}].openings=+this.value||0;render()"></td>
+      <td class="num">${a.per.toFixed(2)}</td>
+      <td class="num">${a.floor.toFixed(2)}</td>
+      <td class="num">${a.ceil.toFixed(2)}</td>
+      <td class="num">${a.wall.toFixed(2)}</td>
+      <td class="no-print"><button class="del" onclick="rooms.splice(${i},1);fixRoomRefs(${i});render()">✕</button></td>`;
+    b.appendChild(tr);
+  });
+  document.getElementById('sumFloor').textContent=sf.toFixed(2);
+  document.getElementById('sumCeil').textContent=sc.toFixed(2);
+  document.getElementById('sumWall').textContent=sw.toFixed(2);
+  document.getElementById('sumPer').textContent=sp.toFixed(2);
+}
+function fixRoomRefs(removed){
+  estRows.forEach(r=>{ if(r.roomIdx===removed) r.roomIdx=-1; else if(r.roomIdx>removed) r.roomIdx--; });
+}
+function roomName(idx){ return idx===-1?'Все / общее':(rooms[idx]?rooms[idx].name:'—'); }
+
+/* ============================== ПИКЕРЫ ============================== */
+function fillCatalogPicker(){
+  const sel=document.getElementById('catalogPick'); sel.innerHTML='';
+  CATALOG.forEach(g=>{
+    const og=document.createElement('optgroup'); og.label=g.cat;
+    g.items.forEach(it=>{ const o=document.createElement('option'); o.value=it.id;
+      o.textContent=`${it.name} — ${it.price} ₽/${it.unit}`; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+}
+function refreshRoomPickers(){
+  const sel=document.getElementById('roomPick'); const cur=sel.value; sel.innerHTML='';
+  const optAll=document.createElement('option'); optAll.value='-1'; optAll.textContent='Все / общее'; sel.appendChild(optAll);
+  rooms.forEach((r,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=r.name; sel.appendChild(o); });
+  sel.value = cur && +cur<rooms.length ? cur : '-1';
+}
+
+/* ============================== ДОБАВЛЕНИЕ ============================== */
+function addFromCatalog(){
+  const id=document.getElementById('catalogPick').value;
+  const roomIdx=+document.getElementById('roomPick').value;
+  const it=CAT_INDEX[id];
+  const qty=it.base?+surfaceOf(roomIdx,it.base).toFixed(2):0;
+  estRows.push({_uid:uid++, catalogId:id, cat:it.cat, name:it.name, unit:it.unit,
+    qty, price:it.price, roomIdx, mats:it.mats.map(m=>({...m}))});
+  sortRows(); render();
+}
+function sortRows(){ estRows.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat)); }
+
+/* Типовая отделка «под ключ» по каждому помещению */
+function addPreset(){
+  if(rooms.length===0){ alert('Сначала добавьте помещения.'); return; }
+  const perRoom=["dem_paper","w_plaster","w_prime","w_putty","fw_paint",
+                 "c_plaster","fc_paint","f_screed","f_self","ff_lam","ff_plinth"];
+  rooms.forEach((r,i)=>{
+    perRoom.forEach(id=>{
+      const it=CAT_INDEX[id];
+      const qty=+surfaceOf(i,it.base).toFixed(2);
+      if(qty>0) estRows.push({_uid:uid++,catalogId:id,cat:it.cat,name:it.name,unit:it.unit,qty,price:it.price,roomIdx:i,mats:it.mats.map(m=>({...m}))});
+    });
+  });
+  sortRows(); render();
+}
+
+/* ============================== РАСЧЁТ ============================== */
+function coeffs(){
+  const g=id=>+document.getElementById(id).value;
+  return { kReg:g('p_region'), kComp:g('p_compl'), kCond:g('p_cond'),
+    waste:(g('p_waste')||0)/100, overhead:(g('p_overhead')||0)/100,
+    unforeseen:(g('p_unforeseen')||0)/100, profit:(g('p_profit')||0)/100,
+    discount:(g('p_discount')||0)/100, vat:(g('p_vat')||0)/100 };
+}
+function lineWorkPrice(row,c){ return row.price*c.kReg*c.kComp*c.kCond; }
+function lineWorkSum(row,c){ return row.qty*lineWorkPrice(row,c); }
+function lineMatSum(row,c){ return row.mats.reduce((s,m)=>s+row.qty*m.norm*m.price*(1+c.waste),0); }
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU')+' ₽'; }
+const PACK=['меш','лист','рул','шт','компл','порц','ведро','банка','бухта'];
+function roundQty(unit,q){ return PACK.includes(unit)?Math.ceil(q):Math.round(q*10)/10; }
+
+/* Построение строк сметы (со структурой) */
+function renderEstRows(){
+  const c=coeffs(); const b=document.getElementById('estBody'); b.innerHTML='';
+  let curCat=null,n=0;
+  const roomOpts=(sel)=>{ let s=`<option value="-1"${sel===-1?' selected':''}>Все / общее</option>`;
+    rooms.forEach((r,i)=>s+=`<option value="${i}"${sel===i?' selected':''}>${r.name}</option>`); return s; };
+  estRows.forEach((row,i)=>{
+    if(row.cat!==curCat){ curCat=row.cat; const tr=document.createElement('tr'); tr.className='cat-row';
+      tr.innerHTML=`<td colspan="10">${curCat}<span class="csum" data-cat="${curCat}"></span></td>`; b.appendChild(tr); }
+    n++;
+    const ws=lineWorkSum(row,c), ms=lineMatSum(row,c);
+    const matNote=row.mats.length?`<span class="badge" title="${row.mats.map(m=>m.name+': '+m.norm+' '+m.unit+'/'+row.unit).join('&#10;')}">мат.</span>`:'';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="c">${n}</td>
+      <td class="l">${row.name} ${matNote}</td>
+      <td class="c"><select class="roomsel" onchange="estRows[${i}].roomIdx=+this.value;render()">${roomOpts(row.roomIdx)}</select></td>
+      <td class="c">${row.unit}</td>
+      <td><input type="number" class="qty" value="${row.qty}" step="0.1" oninput="estRows[${i}].qty=+this.value||0;recalc()"></td>
+      <td><input type="number" class="price" value="${row.price}" step="10" oninput="estRows[${i}].price=+this.value||0;recalc()"></td>
+      <td class="num">${fmt(ws)}</td>
+      <td class="num">${fmt(ms)}</td>
+      <td class="num"><b>${fmt(ws+ms)}</b></td>
+      <td class="no-print"><button class="del" onclick="estRows.splice(${i},1);render()">✕</button></td>`;
+    b.appendChild(tr);
+  });
+  if(estRows.length===0)
+    b.innerHTML=`<tr><td colspan="10" class="c small" style="padding:16px">Смета пуста. Добавьте позиции из каталога или соберите типовую отделку «под ключ».</td></tr>`;
+}
+
+/* Пересчёт агрегатов без перестройки строк (сохраняет фокус ввода) */
+function recalc(){
+  const c=coeffs();
+  let totWork=0, totMat=0;
+  const catAgg={}, roomAgg={}, matAgg={};
+  // построчно
+  const dataRows=[...document.querySelectorAll('#estBody tr')].filter(tr=>tr.children.length>9 && !tr.classList.contains('cat-row'));
+  let idx=0;
+  estRows.forEach(row=>{
+    const ws=lineWorkSum(row,c), ms=lineMatSum(row,c);
+    totWork+=ws; totMat+=ms;
+    (catAgg[row.cat]=catAgg[row.cat]||{w:0,m:0}); catAgg[row.cat].w+=ws; catAgg[row.cat].m+=ms;
+    const rn=roomName(row.roomIdx); (roomAgg[rn]=roomAgg[rn]||{w:0,m:0}); roomAgg[rn].w+=ws; roomAgg[rn].m+=ms;
+    row.mats.forEach(m=>{ const k=m.name+'|'+m.unit; const qty=row.qty*m.norm*(1+c.waste);
+      (matAgg[k]=matAgg[k]||{name:m.name,unit:m.unit,qty:0,price:m.price}); matAgg[k].qty+=qty; });
+    const tr=dataRows[idx++]; if(tr){ tr.children[6].textContent=fmt(ws); tr.children[7].textContent=fmt(ms); tr.children[8].innerHTML='<b>'+fmt(ws+ms)+'</b>'; }
+  });
+  // подсуммы по разделам в шапках
+  document.querySelectorAll('.csum').forEach(el=>{ const cName=el.dataset.cat; const a=catAgg[cName]; if(a) el.textContent=fmt(a.w+a.m); });
+  renderSection(catAgg); renderRoomSum(roomAgg); renderSpec(matAgg,c); renderTotals(totWork,totMat);
+}
+
+function renderSection(catAgg){
+  const b=document.getElementById('sectionBody'); b.innerHTML='';
+  CAT_ORDER.forEach(cat=>{ const a=catAgg[cat]; if(!a) return;
+    b.innerHTML+=`<tr><td class="l">${cat}</td><td class="num">${fmt(a.w)}</td><td class="num">${fmt(a.m)}</td><td class="num"><b>${fmt(a.w+a.m)}</b></td></tr>`; });
+  if(!b.innerHTML) b.innerHTML=`<tr><td colspan="4" class="c small">—</td></tr>`;
+}
+function renderRoomSum(roomAgg){
+  const b=document.getElementById('roomSumBody'); b.innerHTML='';
+  Object.entries(roomAgg).forEach(([rn,a])=>{
+    b.innerHTML+=`<tr><td class="l">${rn}</td><td class="num">${fmt(a.w)}</td><td class="num">${fmt(a.m)}</td><td class="num"><b>${fmt(a.w+a.m)}</b></td></tr>`; });
+  if(!b.innerHTML) b.innerHTML=`<tr><td colspan="4" class="c small">—</td></tr>`;
+}
+function renderSpec(matAgg,c){
+  const b=document.getElementById('specBody'); b.innerHTML=''; let n=0,tot=0;
+  Object.values(matAgg).sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(m=>{
+    const q=roundQty(m.unit,m.qty); const sum=q*m.price; tot+=sum; n++;
+    b.innerHTML+=`<tr><td class="c">${n}</td><td class="l">${m.name}</td><td class="c">${m.unit}</td><td class="num">${q.toLocaleString('ru-RU')}</td><td class="num">${m.price.toLocaleString('ru-RU')}</td><td class="num">${fmt(sum)}</td></tr>`;
+  });
+  if(!n) b.innerHTML=`<tr><td colspan="6" class="c small" style="padding:12px">Материалы появятся после добавления работ.</td></tr>`;
+  document.getElementById('specTotal').textContent=fmt(tot);
+}
+function renderTotals(totWork,totMat){
+  const c=coeffs();
+  const overhead=totWork*c.overhead;
+  const direct=totWork+totMat;
+  const unforeseen=(direct+overhead)*c.unforeseen;
+  const base=direct+overhead+unforeseen;
+  const profit=base*c.profit;
+  const beforeDisc=base+profit;
+  const discount=beforeDisc*c.discount;
+  const beforeVat=beforeDisc-discount;
+  const vat=beforeVat*c.vat;
+  const grand=beforeVat+vat;
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  set('t_work',fmt(totWork)); set('t_mat',fmt(totMat)); set('t_overhead',fmt(overhead));
+  set('t_unforeseen',fmt(unforeseen)); set('t_profit',fmt(profit));
+  set('t_discount',(discount>0?'– ':'')+fmt(discount)); set('t_vat',fmt(vat)); set('t_grand',fmt(grand));
+  const sf=rooms.reduce((s,r)=>s+roomAreas(r).floor,0);
+  document.getElementById('t_perm2').textContent=sf>0?`Стоимость за 1 м² пола: ${fmt(grand/sf)} · Общая площадь: ${sf.toFixed(1)} м² · Позиций: ${estRows.length}`:'';
+}
+
+function render(){ renderRooms(); refreshRoomPickers(); renderEstRows(); recalc(); }
+
+/* пересчёт при смене параметров */
+document.addEventListener('input',e=>{
+  if(['p_region','p_compl','p_cond','p_waste','p_overhead','p_unforeseen','p_profit','p_discount','p_vat'].includes(e.target.id)) recalc();
+});
+
+/* ============================== СОХРАНЕНИЕ / ЭКСПОРТ ============================== */
+function snapshot(){
+  const ids=['p_obj','p_addr','p_date','p_region','p_compl','p_cond','p_waste','p_overhead','p_unforeseen','p_profit','p_discount','p_vat'];
+  const params={}; ids.forEach(id=>params[id]=document.getElementById(id).value);
+  return {params,rooms,estRows};
+}
+function saveLocal(){ localStorage.setItem('smeta_v2',JSON.stringify(snapshot())); alert('Смета сохранена.'); }
+function loadLocal(){
+  const raw=localStorage.getItem('smeta_v2'); if(!raw){ alert('Нет сохранённой сметы.'); return; }
+  const d=JSON.parse(raw);
+  Object.entries(d.params||{}).forEach(([k,v])=>{ const el=document.getElementById(k); if(el) el.value=v; });
+  rooms=d.rooms||[]; estRows=d.estRows||[]; render();
+}
+function download(name,text){ const blob=new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+function exportCSV(){
+  const c=coeffs(); let out='Раздел;Наименование;Помещение;Ед.;Кол-во;Цена работ;Работы;Материалы;Итого\n';
+  estRows.forEach(row=>{ const ws=lineWorkSum(row,c),ms=lineMatSum(row,c);
+    out+=`${row.cat};${row.name};${roomName(row.roomIdx)};${row.unit};${row.qty};${Math.round(lineWorkPrice(row,c))};${Math.round(ws)};${Math.round(ms)};${Math.round(ws+ms)}\n`; });
+  download('smeta.csv',out);
+}
+function exportSpecCSV(){
+  const c=coeffs(); const matAgg={};
+  estRows.forEach(row=>row.mats.forEach(m=>{ const k=m.name+'|'+m.unit; const qty=row.qty*m.norm*(1+c.waste);
+    (matAgg[k]=matAgg[k]||{name:m.name,unit:m.unit,qty:0,price:m.price}); matAgg[k].qty+=qty; }));
+  let out='Материал;Ед.;Кол-во;Цена;Сумма\n';
+  Object.values(matAgg).forEach(m=>{ const q=roundQty(m.unit,m.qty); out+=`${m.name};${m.unit};${q};${m.price};${Math.round(q*m.price)}\n`; });
+  download('specifikaciya.csv',out);
+}
+
+/* ============================== СТАРТ ============================== */
+document.getElementById('p_date').valueAsDate=new Date();
+fillCatalogPicker();
+addRoom({name:"Комната", l:4, w:3, h:2.7, openings:3});
+render();
+</script>
+</body>
+</html>
